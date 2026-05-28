@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zzh.mapper.StudentMapper">
+    <insert id="add">
+        insert into student(
+            name, no, gender, phone, degree, clazz_id,
+            id_card, is_college, address, graduation_date,
+            create_time, update_time
+        ) values (
+                     #{name}, #{no}, #{gender}, #{phone}, #{degree}, #{clazzId},
+                     #{idCard}, #{isCollege}, #{address}, #{graduationDate},
+                     #{createTime}, #{updateTime}
+                 )
+    </insert>
+    <update id="updateById">
+        update student
+        <set>
+            name = #{name},
+            no = #{no},
+            phone = #{phone},
+            gender = #{gender},
+            degree = #{degree},
+            violation_count = #{violationCount},
+            violation_score = #{violationScore},
+            clazz_id = #{clazzId},
+            <if test="idCard != null">id_card = #{idCard},</if>
+            <if test="isCollege != null">is_college = #{isCollege},</if>
+            <if test="address != null">address = #{address},</if>
+            <if test="graduationDate != null">graduation_date = #{graduationDate},</if>
+            update_time = now()
+        </set>
+        where id = #{id}
+    </update>
+    <delete id="deleteByIds">
+        delete from student where id in
+        <foreach collection="ids" item="id" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </delete>
+
+
+    <select id="page" resultType="com.zzh.pojo.Student">
+        select student.id, student.name, student.no, student.gender, student.phone, student.id_card, student.is_college, student.address, student.degree, student.graduation_date, student.clazz_id, student.violation_count, student.violation_score, student.create_time, student.update_time
+        , clazz.name clazz_name from student left join clazz on student.clazz_id=clazz.id
+        <where>
+            <if test="name != null and name != ''">
+                and student.name like concat('%',#{name},'%')
+            </if>
+            <if test="degree != null">
+                and degree = #{degree}
+            </if>
+            <if test="clazzId != null">
+                and clazz_id = #{clazzId}
+            </if>
+        </where>
+    </select>
+    <select id="getStudentDegreeData" resultType="java.util.Map">
+        select
+        (case student.degree when 1 then '初中'
+                           when 2 then '高中'
+                           when 3 then '大专'
+                           when 4 then '本科'
+                           when 5 then '硕士'
+                           when 6 then '博士'
+                           else '其他' end) name,
+            count(*) value
+        from student group by student.degree
+    </select>
+    <select id="getStudentCountData" resultType="java.util.Map">
+        select
+            c.name as clazzName,
+            count(s.id) as total
+        from clazz c
+                 left join student s on c.id = s.clazz_id
+        group by c.id, c.name
+        order by c.id
+    </select>
+</mapper>
